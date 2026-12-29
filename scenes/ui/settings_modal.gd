@@ -99,10 +99,11 @@ func _ready() -> void:
 	content_holder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	body.add_child(content_holder)
 
-	_tab_pages["graficos"] = _build_graphics_tab()
-	_tab_pages["audio"] = _build_audio_tab()
-	_tab_pages["controles"] = _build_controls_tab()
-	_tab_pages["conta"] = _build_account_and_updates_tab()
+	# v0.13: todas as abas ficam dentro de um ScrollContainer rolável por toque (Android).
+	_tab_pages["graficos"] = _wrap_in_touch_scroll(_build_graphics_tab(), "GraphicsScroll")
+	_tab_pages["audio"] = _wrap_in_touch_scroll(_build_audio_tab(), "AudioScroll")
+	_tab_pages["controles"] = _wrap_in_touch_scroll(_build_controls_tab(), "ControlsScroll")
+	_tab_pages["conta"] = _wrap_in_touch_scroll(_build_account_and_updates_tab(), "AccountScroll")
 
 	for tid in _tab_pages.keys():
 		var page: Control = _tab_pages[tid]
@@ -974,3 +975,123 @@ func _on_settings_update_failed(reason: String) -> void:
 	if lbl != null:
 		lbl.text = reason
 		lbl.add_theme_color_override("font_color", Color("#FBBF24"))
+
+# ── v0.13: rolagem por toque nas abas de Configurações ─────────────────────────
+var _scroll_touch_idx: int = -1
+var _scroll_touch_start: Vector2 = Vector2.ZERO
+var _scroll_touch_last: Vector2 = Vector2.ZERO
+var _scroll_touch_active: bool = false
+var _scroll_touch_on_slider: bool = false
+var _scroll_touch_horizontal: bool = false
+var _scroll_target: ScrollContainer = null
+const SCROLL_DRAG_THRESHOLD := 10.0
+
+
+func _wrap_in_touch_scroll(content: Control, scroll_name: String) -> ScrollContainer:
+	var scroll: ScrollContainer = null
+	if content is ScrollContainer:
+		scroll = content as ScrollContainer
+	else:
+		scroll = ScrollContainer.new()
+		scroll.add_child(content)
+		content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.name = scroll_name
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.follow_focus = true
+	scroll.mouse_filter = Control.MOUSE_FILTER_STOP
+	_make_scroll_passthrough(scroll)
+	return scroll
+
+
+## Labels, painéis e containers decorativos deixam o arraste vertical chegar ao ScrollContainer.
+func _make_scroll_passthrough(node: Node) -> void:
+	for child in node.get_children():
+		if child is Control:
+			var c := child as Control
+			var interactive := c is BaseButton or c is Slider or c is LineEdit or c is TextEdit or c is ScrollContainer or c is ItemList or c is TabBar
+			if not interactive and c.mouse_filter == Control.MOUSE_FILTER_STOP:
+				c.mouse_filter = Control.MOUSE_FILTER_PASS
+		_make_scroll_passthrough(child)
+
+
+func _active_scroll() -> ScrollContainer:
+	var page: Control = _tab_pages.get(_active_tab, null)
+	if page is ScrollContainer and page.is_visible_in_tree():
+		return page as ScrollContainer
+	return null
+
+
+func _slider_under(node: Node, pos: Vector2) -> bool:
+	if node is CanvasItem and not (node as CanvasItem).is_visible_in_tree():
+		return false
+	if node is Slider:
+		var c := node as Control
+		if Rect2(Vector2.ZERO, c.size).has_point(c.get_global_transform_with_canvas().affine_inverse() * pos):
+			return true
+	if for_each_child_is_slider_check(node, pos):
+		return true
+	return false
+
+
+func for_each_child_is_slider_check(node: Node, pos: Vector2) -> bool:
+	for child in node.get_children():
+		if _slider_under(child, pos):
+			return true
+	return false
+
+
+func _scroll_max(scroll: ScrollContainer) -> int:
+	var bar := scroll.get_v_scroll_bar()
+	return int(maxf(0.0, bar.max_value - bar.page))
+
+
+## Arraste vertical explícito: garante rolagem no Android mesmo começando em cima de
+## sliders, botões ou painéis. Arraste horizontal sobre um HSlider continua ajustando o slider.
+func _input(event: InputEvent) -> void:
+	if not is_visible_in_tree():
+		return
+	if event is InputEventScreenTouch:
+		var te := event as InputEventScreenTouch
+		if te.pressed and not te.canceled:
+			var scroll := _active_scroll()
+			if scroll != null and _scroll_touch_idx == -1 and scroll.get_global_rect().has_point(te.position) and _scroll_max(scroll) > 0:
+				_scroll_touch_idx = te.index
+				_scroll_touch_start = te.position
+				_scroll_touch_last = te.position
+				_scroll_touch_active = false
+				_scroll_touch_horizontal = false
+				_scroll_touch_on_slider = _slider_under(scroll, te.position)
+				_scroll_target = scroll
+		elif te.index == _scroll_touch_idx:
+			_scroll_touch_idx = -1
+			_scroll_touch_active = false
+			_scroll_target = null
+	elif event is InputEventScreenDrag:
+		var de := event as InputEventScreenDrag
+		if de.index != _scroll_touch_idx or _scroll_target == null or not is_instance_valid(_scroll_target):
+			return
+		var total := de.position - _scroll_touch_start
+		if not _scroll_touch_active and not _scroll_touch_horizontal:
+			if _scroll_touch_on_slider:
+				if absf(total.x) > SCROLL_DRAG_THRESHOLD and absf(total.x) > absf(total.y):
+					_scroll_touch_horizontal = true
+					return
+				if absf(total.y) > SCROLL_DRAG_THRESHOLD and absf(total.y) > absf(total.x) * 1.2:
+					_scroll_touch_active = true
+					_scroll_touch_last = de.position
+			elif total.length() > SCROLL_DRAG_THRESHOLD:
+				if absf(total.y) >= absf(total.x):
+					_scroll_touch_active = true
+					_scroll_touch_last = de.position
+				else:
+					_scroll_touch_horizontal = true
+		if _scroll_touch_horizontal:
+			return
+		if _scroll_touch_active:
+			var dy := de.position.y - _scroll_touch_last.y
+			_scroll_touch_last = de.position
+			_scroll_target.scroll_vertical = clampi(_scroll_target.scroll_vertical - int(round(dy)), 0, _scroll_max(_scroll_target))
+			get_viewport().set_input_as_handled()

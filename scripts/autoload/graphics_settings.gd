@@ -442,9 +442,13 @@ func _apply_recursive(node: Node) -> void:
 			var dist := float(current.get("shadow_distance", 450.0))
 			if dist <= 1.0:
 				dist = 350.0
+			var splits := int(current.get("shadow_splits", 2))
+			if is_mobile_platform():
+				# v0.13: no Android limita a distância de sombra e usa um único split (mais barato no gl_compatibility).
+				dist = minf(dist, 160.0)
+				splits = 0
 			dl.directional_shadow_max_distance = dist
 			dl.shadow_blur = float(current.get("shadow_blur", 1.0))
-			var splits := int(current.get("shadow_splits", 2))
 			match splits:
 				0:
 					dl.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL

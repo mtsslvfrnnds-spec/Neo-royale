@@ -71,6 +71,9 @@ func _physics_process(_delta: float) -> void:
 	_build_vila_central(Vector2(-145.0, 260.0), _loot_ref)
 	_build_island_outpost_houses(_loot_ref)
 	_build_warmup_island_props(Vector2(-18.0, 128.0))
+	if _is_mobile:
+		var stats := _optimize_mobile_shadows(self)
+		print("[FortniteCities] mobile shadow opt: ", stats)
 	print("[FortniteCities] built enterable_buildings=", enterable_buildings_count, " interior_loot=", interior_loot_count)
 
 
@@ -978,3 +981,42 @@ func _build_warmup_island_props(center: Vector2) -> void:
 	_add_box(wp, Vector3(center.x + 5.5, cy + 0.9, center.y - 4.5), Vector3(2.2, 1.8, 2.2), "wood", true, true)
 	_add_streetlamp(wp, center.x - 10.0, center.y - 8.0, "neon_cyan")
 	_add_streetlamp(wp, center.x + 10.0, center.y - 8.0, "neon_cyan")
+
+
+## v0.13 (mobile 90 FPS): telhados, marcações de rua, interiores e props decorativos não
+## projetam sombra no Android/iOS — reduz draw calls do passe de sombra sem mudar o visual
+## quando as sombras estão desligadas (padrão mobile) e alivia quando o jogador as liga.
+func _optimize_mobile_shadows(node: Node) -> Dictionary:
+	var stats := {"shadows_off": 0, "range_tightened": 0}
+	_optimize_mobile_shadows_rec(node, false, stats)
+	return stats
+
+
+func _optimize_mobile_shadows_rec(node: Node, inside_building: bool, stats: Dictionary) -> void:
+	var inside := inside_building or str(node.name).begins_with("EnterableBuilding")
+	if node is GeometryInstance3D:
+		var gi := node as GeometryInstance3D
+		var decorative := inside or str(gi.name).begins_with("RoadDetails")
+		if not decorative and gi is MeshInstance3D:
+			var mat := (gi as MeshInstance3D).material_override
+			if mat != null:
+				for rk in ["roof_red", "roof_slate", "roof_cyan", "roof_metal"]:
+					if _mats.has(rk) and mat == _mats[rk]:
+						decorative = true
+						break
+		if not decorative and gi.visibility_range_end > 0.0 and gi.visibility_range_end <= _vis_prop:
+			decorative = true
+		if decorative and gi.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+			gi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			stats["shadows_off"] = int(stats["shadows_off"]) + 1
+		# Props decorativos pequenos: encurta o alcance de visão no mobile quando ainda está longo.
+		if decorative and not inside and gi.visibility_range_end > _vis_prop and gi.visibility_range_end <= _vis_building:
+			var small := false
+			if gi is VisualInstance3D:
+				var aabb := gi.get_aabb()
+				small = aabb.size.length() < 4.0
+			if small:
+				gi.visibility_range_end = _vis_prop
+				stats["range_tightened"] = int(stats["range_tightened"]) + 1
+	for child in node.get_children():
+		_optimize_mobile_shadows_rec(child, inside, stats)

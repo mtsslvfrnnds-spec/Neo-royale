@@ -168,6 +168,11 @@ var weapon_slot_bars: Array[ColorRect] = []
 var _pause_menu_overlay: Control = null
 var consumable_panel: PanelContainer
 var mobile_touch_hud: MobileTouchHUD = null
+const HUD_TEXT_INTERVAL := 0.1
+var _hud_text_accum: float = 1.0
+var _hud_drop_state_cache: int = -99
+var _hud_drop_can_jump_cache: bool = false
+var _hud_drop_visible_cache: bool = false
 var fps_badge_label: Label = null
 var _arena_fps_accum: float = 0.0
 var desktop_ctrl_hint_label: Label = null
@@ -613,14 +618,19 @@ func _physics_process(delta: float) -> void:
 
 	var drop_active := drop_ship_system != null and drop_ship_system.is_drop_active()
 	if mobile_touch_hud != null and mobile_touch_hud.visible and drop_ship_system != null:
+		# v0.13: só recalcula o botão contextual quando o estado/permissão de salto muda (evita Dictionary por frame).
 		var ds_state: int = int(drop_ship_system.state)
-		var route_info: Dictionary = drop_ship_system.get_route_2d()
-		mobile_touch_hud.set_drop_phase(
-			ds_state == DropShipSystem.DropState.IN_PLANE,
-			ds_state == DropShipSystem.DropState.FREEFALL,
-			ds_state == DropShipSystem.DropState.PARACHUTE,
-			bool(route_info.get("can_jump", false))
-		)
+		var can_jump_now: bool = ds_state == DropShipSystem.DropState.IN_PLANE and drop_ship_system.flight_progress >= DropShipSystem.JUMP_START_PROGRESS and drop_ship_system.flight_progress <= DropShipSystem.AUTO_EJECT_PROGRESS
+		if ds_state != _hud_drop_state_cache or can_jump_now != _hud_drop_can_jump_cache or mobile_touch_hud.visible != _hud_drop_visible_cache:
+			_hud_drop_state_cache = ds_state
+			_hud_drop_can_jump_cache = can_jump_now
+			_hud_drop_visible_cache = mobile_touch_hud.visible
+			mobile_touch_hud.set_drop_phase(
+				ds_state == DropShipSystem.DropState.IN_PLANE,
+				ds_state == DropShipSystem.DropState.FREEFALL,
+				ds_state == DropShipSystem.DropState.PARACHUTE,
+				can_jump_now
+			)
 	if fps_badge_label != null:
 		_arena_fps_accum += delta
 		if _arena_fps_accum >= 0.25:
@@ -649,10 +659,13 @@ func _physics_process(delta: float) -> void:
 			_warmup_banner.visible = false
 		if pickup_prompt_panel:
 			pickup_prompt_panel.visible = false
-		if poi_label:
-			poi_label.text = "✈ " + get_current_poi_name(p)
-		if minimap_overlay:
-			minimap_overlay.queue_redraw()
+		_hud_text_accum += delta
+		if _hud_text_accum >= HUD_TEXT_INTERVAL:
+			_hud_text_accum = 0.0
+			if poi_label:
+				poi_label.text = "✈ " + get_current_poi_name(p)
+			if minimap_overlay:
+				minimap_overlay.queue_redraw()
 		return
 
 	# Atualiza prompt [F] Pegar Loot quando perto de algum item no chão
@@ -671,7 +684,11 @@ func _physics_process(delta: float) -> void:
 	var outside_zone := dist_zone > zone_radius
 
 	var dist_to_next_edge := maxf(0.0, p2.distance_to(next_zone_center) - next_zone_radius)
-	if zone_dist_label:
+	_hud_text_accum += delta
+	var hud_text_tick := _hud_text_accum >= HUD_TEXT_INTERVAL
+	if hud_text_tick:
+		_hud_text_accum = 0.0
+	if zone_dist_label and hud_text_tick:
 		if dist_to_next_edge <= 0.5:
 			zone_dist_label.text = "✓ DENTRO DA PRÓXIMA ÁREA SEGURA"
 			zone_dist_label.add_theme_color_override("font_color", Color("#4ADE80"))
@@ -686,7 +703,7 @@ func _physics_process(delta: float) -> void:
 
 	if storm_warning_label:
 		storm_warning_label.visible = outside_zone
-		if outside_zone:
+		if outside_zone and hud_text_tick:
 			storm_warning_label.text = "⚠ FORA DA ÁREA SEGURA! (-%.0f HP/s)" % zone_dps
 
 	if storm_vignette:
@@ -708,9 +725,9 @@ func _physics_process(delta: float) -> void:
 	else:
 		storm_tick_accum = 0.0
 
-	if poi_label:
+	if poi_label and hud_text_tick:
 		poi_label.text = "📍 " + get_current_poi_name(p)
-	if minimap_overlay:
+	if minimap_overlay and hud_text_tick:
 		minimap_overlay.queue_redraw()
 	if player != null and is_instance_valid(player):
 		var pyaw := 0.0
@@ -2695,9 +2712,17 @@ func set_mobile_touch_enabled(enabled: bool) -> void:
 
 
 func _on_mobile_touch_action(action_name: String) -> void:
-	if action_name == "jump" and drop_ship_system != null and drop_ship_system.has_method("is_active") and bool(drop_ship_system.call("is_active")):
+	var drop_active := drop_ship_system != null and drop_ship_system.has_method("is_active") and bool(drop_ship_system.call("is_active"))
+	if action_name == "jump" and drop_active:
 		if drop_ship_system.has_method("trigger_jump_or_parachute"):
 			drop_ship_system.call("trigger_jump_or_parachute")
+		return
+	# v0.13: na Ilha Verde os botões touch (PULAR, AGACHAR, RECARREGAR, JETPACK, CURA,
+	# ESQUIVA, REVIVER, habilidade, PEGAR) precisam chegar ao jogador, como já ocorre na Arena X1.
+	if _is_spectator_mode or is_eliminated or _match_finished:
+		return
+	if player != null and is_instance_valid(player) and player.has_method("trigger_touch_action"):
+		player.call("trigger_touch_action", action_name)
 
 
 func configure_mobile_touch_preview() -> void:
