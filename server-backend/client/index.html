@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Neo Royale v0.1 — Battle Royale 3D</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- ==================== LOBBY UI ==================== -->
+  <div id="lobbyUi" class="screen">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-badge">NEO</div>
+        <div>
+          <div class="brand-title">NEO ROYALE <span class="ver">v0.1</span></div>
+          <div class="brand-sub">Battle Royale 3D • Ilha Neo</div>
+        </div>
+      </div>
+
+      <div class="player-pill">
+        <div class="rank-icon" id="topRankIcon">🥉</div>
+        <div class="player-meta">
+          <div class="player-name-row">
+            <input id="nickInput" class="nick-input" maxlength="18" aria-label="Apelido do jogador" />
+            <span class="tier-tag" id="topTierName">Bronze</span>
+          </div>
+          <div class="rp-bar-wrap">
+            <div class="rp-bar-fill" id="topRpFill"></div>
+          </div>
+          <div class="rp-label" id="topRpLabel">250 RP</div>
+        </div>
+      </div>
+
+      <div class="server-pill" id="serverStatusPill">
+        <span class="dot offline" id="serverDot"></span>
+        <span id="serverStatusText">Conectando...</span>
+      </div>
+    </header>
+
+    <div class="lobby-body">
+      <!-- Navigation Tabs -->
+      <nav class="side-nav" aria-label="Menu principal">
+        <button class="nav-btn active" data-tab="jogar">🎮 Jogar</button>
+        <button class="nav-btn" data-tab="ranqueada">🏆 Ranqueada</button>
+        <button class="nav-btn" data-tab="salas">🚪 Salas</button>
+        <button class="nav-btn" data-tab="torneios">⚡ Torneios</button>
+        <button class="nav-btn" data-tab="skins">👕 Skins</button>
+        <button class="nav-btn" data-tab="config">⚙️ Config</button>
+      </nav>
+
+      <!-- Active Tab Panel -->
+      <main class="tab-stage">
+        <!-- TAB: JOGAR -->
+        <section class="tab-panel active" id="tab-jogar">
+          <div class="lobby-home-grid">
+            <div class="hero-card">
+              <div class="hero-kicker">TEMPORADA 1 • ESTILO CARTOON 3D</div>
+              <h1>ILHA NEO</h1>
+              <p class="hero-desc">Salte na Ilha Neo, colete armas 3D, sobreviva à Zona Segura e suba até <strong>Neo Lendário</strong>!</p>
+
+              <div class="mode-picker">
+                <button class="mode-chip active" data-mode="ranked">🏆 Ranqueada Solo</button>
+                <button class="mode-chip" data-mode="quick">⚡ Partida Rápida</button>
+              </div>
+
+              <div class="stats-mini">
+                <div><span id="statWins">0</span><small>Vitórias</small></div>
+                <div><span id="statKills">0</span><small>Abates</small></div>
+                <div><span id="statMatches">0</span><small>Partidas</small></div>
+              </div>
+
+              <button id="btnPlayNow" class="cta-play">JOGAR AGORA</button>
+              <div class="hint-line">Arraste o personagem 3D para girar • PC (WASD + Mouse) ou Mobile (Touch)</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB: RANQUEADA -->
+        <section class="tab-panel" id="tab-ranqueada">
+          <div class="panel-card wide">
+            <div class="panel-head">
+              <div>
+                <h2>🏆 Sistema Ranqueado</h2>
+                <p>Ganhe RP por posição e abates. Ranking atualizado em tempo real no servidor.</p>
+              </div>
+              <button class="btn-secondary" id="btnRefreshRank">Atualizar</button>
+            </div>
+            <div class="tiers-strip" id="tiersStrip"></div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr><th>#</th><th>Jogador</th><th>Patente</th><th>RP</th><th>Vitórias</th><th>Abates</th></tr>
+                </thead>
+                <tbody id="leaderboardBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB: SALAS -->
+        <section class="tab-panel" id="tab-salas">
+          <div class="panel-card wide">
+            <div class="panel-head">
+              <div>
+                <h2>🚪 Salas Personalizadas</h2>
+                <p>Crie uma sala com amigos ou entre usando o código de 6 letras.</p>
+              </div>
+              <button class="btn-secondary" id="btnRefreshRooms">Atualizar</button>
+            </div>
+
+            <div id="activeRoomBox" class="active-room hidden">
+              <div class="active-room-top">
+                <div>
+                  <div class="room-code-badge">CÓDIGO: <strong id="activeRoomCode">------</strong></div>
+                  <h3 id="activeRoomName">Sala</h3>
+                </div>
+                <div class="room-actions">
+                  <button class="btn-secondary" id="btnCopyRoomCode">Copiar Código</button>
+                  <button class="btn-danger" id="btnLeaveRoom">Sair</button>
+                  <button class="btn-primary" id="btnStartRoom">Iniciar Partida</button>
+                </div>
+              </div>
+              <div class="room-players" id="activeRoomPlayers"></div>
+            </div>
+
+            <div class="two-col" id="roomsFormsWrap">
+              <div class="sub-card">
+                <h3>Criar Nova Sala</h3>
+                <label class="field">Nome da Sala
+                  <input id="roomNameInput" type="text" placeholder="Ex: X1 dos Salsichas" maxlength="30" />
+                </label>
+                <div class="row-gap">
+                  <label class="field">Máx. Jogadores
+                    <select id="roomMaxSelect">
+                      <option value="8">8 jogadores</option>
+                      <option value="12" selected>12 jogadores</option>
+                      <option value="16">16 jogadores</option>
+                      <option value="24">24 jogadores</option>
+                    </select>
+                  </label>
+                  <label class="field checkbox-field">
+                    <input id="roomPrivateCheck" type="checkbox" />
+                    <span>Sala Privada</span>
+                  </label>
+                </div>
+                <button class="btn-primary full" id="btnCreateRoom">Criar Sala</button>
+              </div>
+
+              <div class="sub-card">
+                <h3>Entrar por Código</h3>
+                <label class="field">Código da Sala
+                  <input id="joinCodeInput" type="text" placeholder="EX: NEO42K" maxlength="8" style="text-transform:uppercase" />
+                </label>
+                <button class="btn-primary full" id="btnJoinByCode">Entrar na Sala</button>
+
+                <h3 style="margin-top:16px">Salas Públicas Abertas</h3>
+                <div class="list-stack" id="publicRoomsList"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB: TORNEIOS -->
+        <section class="tab-panel" id="tab-torneios">
+          <div class="panel-card wide">
+            <div class="panel-head">
+              <div>
+                <h2>⚡ Torneios & Campeonatos</h2>
+                <p>Inscreva-se em campeonatos ativos, acumule pontos e dispute o pódio.</p>
+              </div>
+              <button class="btn-primary" id="btnToggleNewTourney">+ Criar Torneio</button>
+            </div>
+
+            <div id="newTourneyForm" class="sub-card hidden" style="margin-bottom:14px">
+              <h3>Novo Campeonato</h3>
+              <div class="row-gap">
+                <label class="field">Nome do Campeonato
+                  <input id="tourneyNameInput" type="text" placeholder="Ex: Copa Salsicha Neon" maxlength="40" />
+                </label>
+                <label class="field">Prêmio (RP)
+                  <input id="tourneyPrizeInput" type="number" value="500" min="100" max="2000" step="50" />
+                </label>
+                <label class="field">Vagas
+                  <select id="tourneyMaxSelect">
+                    <option value="8">8</option>
+                    <option value="16" selected>16</option>
+                    <option value="24">24</option>
+                  </select>
+                </label>
+              </div>
+              <button class="btn-primary" id="btnCreateTourney">Publicar Campeonato</button>
+            </div>
+
+            <div class="two-col">
+              <div class="list-stack" id="tournamentsList"></div>
+              <div class="sub-card" id="tourneyDetailCard">
+                <h3 id="tourneyDetailTitle">Selecione um campeonato</h3>
+                <p id="tourneyDetailMeta" class="muted">Veja a classificação e entre na partida oficial.</p>
+                <div id="tourneyDetailActions" class="row-gap" style="margin:10px 0"></div>
+                <div class="table-wrap">
+                  <table class="data-table compact">
+                    <thead><tr><th>#</th><th>Jogador</th><th>Pontos</th><th>Abates</th><th>Vitórias</th></tr></thead>
+                    <tbody id="tourneyStandingsBody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB: SKINS -->
+        <section class="tab-panel" id="tab-skins">
+          <div class="panel-card skin-panel">
+            <div class="panel-head">
+              <div>
+                <h2>👕 Vestiário 3D</h2>
+                <p>Toque em uma skin para equipar e ver seu personagem mudar ao vivo!</p>
+              </div>
+            </div>
+            <div class="skins-grid" id="skinsGrid"></div>
+          </div>
+        </section>
+
+        <!-- TAB: CONFIGURAÇÕES -->
+        <section class="tab-panel" id="tab-config">
+          <div class="panel-card wide">
+            <div class="panel-head">
+              <div>
+                <h2>⚙️ Configurações</h2>
+                <p>Ajuste gráficos, câmera, áudio, controles e o servidor online.</p>
+              </div>
+            </div>
+            <div class="settings-grid">
+              <label class="field">Qualidade Gráfica
+                <select id="cfgQuality">
+                  <option value="baixo">Baixo (Máximo FPS)</option>
+                  <option value="medio">Médio (Equilibrado)</option>
+                  <option value="alto">Alto (Sombras + Nitidez)</option>
+                </select>
+              </label>
+
+              <label class="field">Modo de Controle
+                <select id="cfgControlMode">
+                  <option value="auto">Automático (Detecta Mobile/PC)</option>
+                  <option value="mobile">Mobile (Joystick + Botões Touch)</option>
+                  <option value="pc">PC (WASD + Mouse)</option>
+                </select>
+              </label>
+
+              <label class="field">Sensibilidade da Câmera (<span id="cfgSensVal">1.0</span>)
+                <input id="cfgSens" type="range" min="0.4" max="2.2" step="0.1" />
+              </label>
+
+              <label class="field">Campo de Visão — FOV (<span id="cfgFovVal">70</span>°)
+                <input id="cfgFov" type="range" min="55" max="95" step="1" />
+              </label>
+
+              <label class="field">Volume Efeitos (<span id="cfgSfxVal">70%</span>)
+                <input id="cfgSfx" type="range" min="0" max="1" step="0.05" />
+              </label>
+
+              <label class="field">Volume Música (<span id="cfgMusicVal">25%</span>)
+                <input id="cfgMusic" type="range" min="0" max="1" step="0.05" />
+              </label>
+
+              <label class="field span-2">URL do Servidor Online (Node.js + WebSocket)
+                <div class="row-gap">
+                  <input id="cfgServerUrl" type="text" placeholder="http://localhost:3080" />
+                  <button class="btn-secondary" id="btnTestServer">Testar & Reconectar</button>
+                </div>
+              </label>
+            </div>
+            <div style="margin-top:14px">
+              <button class="btn-primary" id="btnSaveConfig">Salvar Configurações</button>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- ==================== GAMEPLAY HUD ==================== -->
+  <div id="hudUi" class="screen hidden">
+    <div id="damageVignette" class="damage-vignette"></div>
+    <div id="zoneBanner" class="zone-banner hidden">⚠ FORA DA ZONA SEGURA! VOLTE PARA O CÍRCULO!</div>
+
+    <div class="hud-top">
+      <div class="minimap-wrap">
+        <canvas id="minimapCanvas" width="144" height="144"></canvas>
+        <div class="minimap-label">ILHA NEO</div>
+      </div>
+
+      <div class="hud-counters">
+        <div class="hud-chip"><span>👥 VIVOS</span><strong id="hudAlive">16</strong></div>
+        <div class="hud-chip"><span>🎯 ABATES</span><strong id="hudKills">0</strong></div>
+        <div class="hud-chip zone-chip"><span id="hudZoneLabel">ZONA 1</span><strong id="hudZoneTimer">00:32</strong></div>
+      </div>
+
+      <div class="hud-right-top">
+        <button id="btnExitMatch" class="btn-exit-hud">✕ Sair</button>
+        <div id="killFeed" class="kill-feed"></div>
+      </div>
+    </div>
+
+    <!-- Center Crosshair & Hitmarker -->
+    <div class="crosshair" id="crosshair">
+      <div class="ch-dot"></div>
+      <div class="hitmarker" id="hitmarker"></div>
+    </div>
+    <div id="damageNumbersLayer" class="dmg-layer"></div>
+
+    <!-- Bottom HUD: Health, Shield, Heals & Weapons -->
+    <div class="hud-bottom">
+      <div class="vitals-row">
+        <div class="vital-bars">
+          <div class="bar-track shield"><div id="hudShieldFill" class="bar-fill"></div><span id="hudShieldTxt">🛡️ 50</span></div>
+          <div class="bar-track hp"><div id="hudHpFill" class="bar-fill"></div><span id="hudHpTxt">❤️ 100</span></div>
+        </div>
+        <div class="heal-btns">
+          <button id="btnUseBandage" class="heal-btn" title="Tecla Q">🩹 <span id="hudBandages">3</span></button>
+          <button id="btnUseShield" class="heal-btn" title="Tecla E">🧪 <span id="hudShieldPots">2</span></button>
+        </div>
+      </div>
+
+      <div class="weapon-bar" id="weaponBar"></div>
+      <div class="ammo-readout" id="hudAmmo">28 / 112</div>
+    </div>
+
+    <!-- Mobile Touch Controls -->
+    <div id="mobileControls" class="mobile-controls hidden">
+      <div class="joystick-zone" id="joystickZone">
+        <div class="joystick-base">
+          <div class="joystick-knob" id="joystickKnob"></div>
+        </div>
+      </div>
+      <div class="touch-actions">
+        <button class="tbtn fire" id="tbtnFire">ATIRAR</button>
+        <button class="tbtn aim" id="tbtnAim">MIRAR</button>
+        <button class="tbtn jump" id="tbtnJump">PULAR</button>
+        <button class="tbtn crouch" id="tbtnCrouch">AGACHAR</button>
+        <button class="tbtn reload" id="tbtnReload">RECAR.</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MATCH END OVERLAY ==================== -->
+  <div id="endOverlay" class="end-overlay hidden">
+    <div class="end-card">
+      <div id="endBadge" class="end-badge">🏆 VITÓRIA ROYALE!</div>
+      <h2 id="endTitle">#1 de 16 Jogadores</h2>
+      <div class="end-stats">
+        <div><strong id="endKills">0</strong><span>Abates</span></div>
+        <div><strong id="endDamage">0</strong><span>Dano</span></div>
+        <div><strong id="endSurvival">0s</strong><span>Tempo</span></div>
+        <div><strong id="endRpDelta">+0 RP</strong><span>Ranqueada</span></div>
+      </div>
+      <div id="endTourneyNote" class="tourney-note hidden"></div>
+      <div class="end-actions">
+        <button id="btnPlayAgain" class="btn-primary">Jogar Novamente</button>
+        <button id="btnBackLobby" class="btn-secondary">Voltar ao Lobby</button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ==================== MAINTENANCE OVERLAY ==================== -->
+  <div id="maintenanceOverlay" class="maint-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="maintTitle">
+    <div class="maint-card">
+      <div class="maint-stripes"></div>
+      <div class="maint-icon">🛠️</div>
+      <div class="maint-kicker">AVISO DO SERVIDOR • NEO ROYALE</div>
+      <h1 id="maintTitle">JOGO EM MANUTENÇÃO</h1>
+      <p id="maintMessage" class="maint-msg">Estamos aplicando uma atualização no Neo Royale. Voltamos já!</p>
+      <div id="maintEtaWrap" class="maint-eta hidden">
+        <span>⏰ Previsão de retorno:</span>
+        <strong id="maintEta"></strong>
+      </div>
+      <button id="btnCheckMaint" class="cta-play maint-btn">🔄 Verificar Novamente</button>
+    </div>
+  </div>
+
+  <div id="toastBox" class="toast-box"></div>
+
+  <script type="module" src="/js/main.js"></script>
+</body>
+</html>

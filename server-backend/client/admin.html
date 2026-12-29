@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Painel Admin — Neo Royale v0.1</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: rgba(255,255,255,0.14);
+      --cyan: #22d3ee;
+      --yellow: #facc15;
+      --green: #4ade80;
+      --red: #f43f5e;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; padding: 20px 14px 40px; min-height: 100vh;
+      font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+      background: radial-gradient(circle at top, #0c4a6e, var(--bg) 60%);
+      color: var(--text);
+      display: flex; justify-content: center;
+    }
+    .wrap { width: min(640px, 100%); display: flex; flex-direction: column; gap: 16px; }
+    .header {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .badge {
+      background: linear-gradient(135deg, var(--yellow), #f97316);
+      color: #0f172a; font-weight: 900; padding: 8px 12px; border-radius: 12px;
+    }
+    h1 { margin: 0; font-size: 20px; }
+    .sub { font-size: 12px; color: #bae6fd; }
+    .card {
+      background: rgba(30, 41, 59, 0.92); border: 1px solid var(--border);
+      border-radius: 18px; padding: 18px;
+      box-shadow: 0 12px 28px rgba(0,0,0,0.3);
+    }
+    .card h2 { margin: 0 0 12px; font-size: 16px; color: var(--yellow); }
+    .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    .stat {
+      background: rgba(15,23,42,0.7); border: 1px solid var(--border);
+      border-radius: 12px; padding: 10px; text-align: center;
+    }
+    .stat strong { display: block; font-size: 22px; color: var(--cyan); }
+    .stat span { font-size: 11px; color: var(--muted); }
+    .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; font-size: 13px; font-weight: 700; color: #cbd5e1; }
+    input[type="text"], input[type="password"], textarea {
+      background: #0f172a; color: #fff; border: 1px solid rgba(255,255,255,0.22);
+      border-radius: 10px; padding: 10px 12px; font-size: 14px; font-family: inherit;
+    }
+    textarea { min-height: 78px; resize: vertical; }
+    .switch-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      background: rgba(15,23,42,0.7); border: 2px solid var(--border);
+      border-radius: 14px; padding: 14px; margin-bottom: 14px;
+    }
+    .switch-row.active { border-color: var(--yellow); background: rgba(250,204,21,0.12); }
+    .switch { position: relative; width: 58px; height: 32px; flex-shrink: 0; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute; inset: 0; cursor: pointer; border-radius: 99px;
+      background: #475569; transition: 0.2s;
+    }
+    .slider:before {
+      content: ""; position: absolute; left: 4px; top: 4px; width: 24px; height: 24px;
+      border-radius: 50%; background: #fff; transition: 0.2s;
+    }
+    .switch input:checked + .slider { background: var(--yellow); }
+    .switch input:checked + .slider:before { transform: translateX(26px); background: #0f172a; }
+    .btn {
+      width: 100%; padding: 13px; border: none; border-radius: 12px;
+      background: linear-gradient(135deg, var(--cyan), #0284c7);
+      color: #0f172a; font-weight: 900; font-size: 15px; cursor: pointer;
+    }
+    .btn-link {
+      color: var(--cyan); text-decoration: none; font-size: 13px; font-weight: 800;
+    }
+    .status-msg {
+      margin-top: 10px; padding: 10px 12px; border-radius: 10px; font-size: 13px; font-weight: 700; display: none;
+    }
+    .status-msg.ok { display: block; background: rgba(74,222,128,0.18); color: var(--green); border: 1px solid var(--green); }
+    .status-msg.err { display: block; background: rgba(244,63,94,0.18); color: #fda4af; border: 1px solid var(--red); }
+    @media (max-width: 560px) { .stats { grid-template-columns: repeat(2, 1fr); } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="header">
+      <div class="brand">
+        <div class="badge">ADMIN</div>
+        <div>
+          <h1>Neo Royale — Painel do Dono</h1>
+          <div class="sub">Controle de Manutenção & Status do Servidor</div>
+        </div>
+      </div>
+      <a class="btn-link" href="/">← Voltar ao Jogo</a>
+    </div>
+
+    <div class="card">
+      <h2>📊 Status Ao Vivo</h2>
+      <div class="stats">
+        <div class="stat"><strong id="stOnline">0</strong><span>Online</span></div>
+        <div class="stat"><strong id="stRooms">0</strong><span>Salas</span></div>
+        <div class="stat"><strong id="stMatches">0</strong><span>Partidas</span></div>
+        <div class="stat"><strong id="stUptime">0s</strong><span>Uptime</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>🛠️ Modo Manutenção</h2>
+      <label class="field">Chave de Administrador (x-admin-key)
+        <input id="adminKeyInput" type="password" placeholder="Cole sua NEO_ADMIN_KEY (server/data/admin-key.txt)" autocomplete="off" />
+      </label>
+
+      <div id="switchBox" class="switch-row">
+        <div>
+          <strong id="switchLabel">Servidor Aberto (Normal)</strong>
+          <div class="sub" id="switchSub">Jogadores podem entrar e jogar normalmente.</div>
+        </div>
+        <label class="switch">
+          <input id="maintToggle" type="checkbox" />
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <label class="field">Título do Aviso
+        <input id="titleInput" type="text" maxlength="60" value="Jogo em Manutenção" />
+      </label>
+
+      <label class="field">Mensagem para os Jogadores
+        <textarea id="msgInput" maxlength="260">Estamos aplicando uma atualização no Neo Royale. Voltamos já!</textarea>
+      </label>
+
+      <label class="field">Previsão de Retorno (opcional)
+        <input id="etaInput" type="text" maxlength="80" placeholder="Ex: Hoje às 18:00 (horário de Brasília)" />
+      </label>
+
+      <button id="btnSave" class="btn">Salvar e Aplicar Agora</button>
+      <div id="statusMsg" class="status-msg"></div>
+    </div>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const savedKey = sessionStorage.getItem("neo_admin_key");
+    if (savedKey) $("adminKeyInput").value = savedKey;
+
+    function updateSwitchVisual() {
+      const on = $("maintToggle").checked;
+      $("switchBox").classList.toggle("active", on);
+      $("switchLabel").textContent = on ? "🛠️ MANUTENÇÃO ATIVA" : "✅ Servidor Aberto (Normal)";
+      $("switchSub").textContent = on
+        ? "Todos os jogadores verão a tela de manutenção imediatamente."
+        : "Jogadores podem entrar e jogar normalmente.";
+    }
+
+    $("maintToggle").addEventListener("change", updateSwitchVisual);
+
+    async function loadStats() {
+      try {
+        const h = await fetch("/api/health", { cache: "no-store" }).then((r) => r.json());
+        $("stOnline").textContent = h.onlinePlayers ?? 0;
+        $("stRooms").textContent = h.activeRooms ?? 0;
+        $("stMatches").textContent = h.activeMatches ?? 0;
+        $("stUptime").textContent = (h.uptimeSec ?? 0) + "s";
+        if (h.maintenance && !window._formLoaded) {
+          window._formLoaded = true;
+          $("maintToggle").checked = Boolean(h.maintenance.active);
+          $("titleInput").value = h.maintenance.title || "Jogo em Manutenção";
+          $("msgInput").value = h.maintenance.message || "";
+          $("etaInput").value = h.maintenance.estimatedReturn || "";
+          updateSwitchVisual();
+        }
+      } catch {}
+    }
+
+    $("btnSave").addEventListener("click", async () => {
+      const key = $("adminKeyInput").value.trim();
+      const box = $("statusMsg");
+      if (!key) {
+        box.className = "status-msg err";
+        box.textContent = "Informe a chave de administrador primeiro.";
+        return;
+      }
+      sessionStorage.setItem("neo_admin_key", key);
+      try {
+        const res = await fetch("/api/admin/maintenance", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-admin-key": key },
+          body: JSON.stringify({
+            active: $("maintToggle").checked,
+            title: $("titleInput").value.trim(),
+            message: $("msgInput").value.trim(),
+            estimatedReturn: $("etaInput").value.trim(),
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Erro HTTP " + res.status);
+        box.className = "status-msg ok";
+        box.textContent = data.maintenance.active
+          ? "Modo Manutenção ATIVADO! Todos os jogadores conectados foram notificados."
+          : "Modo Manutenção DESATIVADO! Servidor aberto para os jogadores.";
+        loadStats();
+      } catch (err) {
+        box.className = "status-msg err";
+        box.textContent = "Falha: " + err.message;
+      }
+    });
+
+    loadStats();
+    setInterval(loadStats, 5000);
+  </script>
+</body>
+</html>
