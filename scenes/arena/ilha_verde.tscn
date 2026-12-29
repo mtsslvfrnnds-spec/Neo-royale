@@ -1,0 +1,266 @@
+[gd_scene load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://scenes/arena/ilha_verde.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://assets/maps/ilha_verde_1600m.glb" id="2_map"]
+[ext_resource type="PackedScene" path="res://scenes/player/jade_player.tscn" id="3_player"]
+[ext_resource type="Environment" path="res://scenes/arena/ilha_verde_env.tres" id="4_env"]
+[ext_resource type="Script" path="res://scripts/vfx/map_ambient_animator.gd" id="5_ambient_anim"]
+[ext_resource type="Script" path="res://scripts/arena/distance_optimizer.gd" id="6_dist_opt"]
+[ext_resource type="Script" path="res://scripts/arena/ambient_audio.gd" id="7_ambient_audio"]
+[ext_resource type="Script" path="res://scripts/arena/drop_ship_system.gd" id="8_dropship"]
+
+[sub_resource type="ProceduralSkyMaterial" id="SkyMat_sunny"]
+sky_top_color = Color(0.14, 0.50, 0.92, 1)
+sky_horizon_color = Color(0.62, 0.85, 0.99, 1)
+ground_bottom_color = Color(0.06, 0.30, 0.58, 1)
+ground_horizon_color = Color(0.56, 0.82, 0.97, 1)
+sun_angle_max = 28.0
+
+[sub_resource type="Sky" id="Sky_sunny"]
+sky_material = SubResource("SkyMat_sunny")
+
+[sub_resource type="Environment" id="Env_sunny"]
+background_mode = 2
+sky = SubResource("Sky_sunny")
+ambient_light_source = 3
+ambient_light_energy = 0.78
+tonemap_mode = 2
+fog_enabled = true
+fog_light_color = Color(0.60, 0.83, 0.98, 1)
+fog_density = 0.00032
+
+[sub_resource type="StandardMaterial3D" id="Mat_zone"]
+transparency = 1
+cull_mode = 2
+shading_mode = 0
+albedo_color = Color(0.16, 0.86, 1.0, 0.22)
+
+[sub_resource type="CylinderMesh" id="Mesh_zone"]
+material = SubResource("Mat_zone")
+top_radius = 1.0
+bottom_radius = 1.0
+height = 140.0
+radial_segments = 64
+cap_top = false
+cap_bottom = false
+
+[node name="IlhaVerde" type="Node3D"]
+script = ExtResource("1_script")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = ExtResource("4_env")
+
+[node name="SunLight" type="DirectionalLight3D" parent="."]
+transform = Transform3D(-0.7431, -0.2721, 0.6113, 0.0000, 0.9136, 0.4067, -0.6691, 0.3022, -0.6789, 0, 220, 0)
+light_color = Color(1.0, 0.953, 0.839, 1)
+light_energy = 1.35
+shadow_enabled = true
+directional_shadow_max_distance = 450.0
+
+[node name="IlhaVerdeMap" parent="." instance=ExtResource("2_map")]
+
+[node name="MapAmbientAnimator" type="Node" parent="."]
+script = ExtResource("5_ambient_anim")
+
+[node name="DistanceOptimizer" type="Node" parent="."]
+script = ExtResource("6_dist_opt")
+
+[node name="AmbientAudio" type="Node" parent="."]
+script = ExtResource("7_ambient_audio")
+
+[node name="DropShipSystem" type="Node3D" parent="."]
+script = ExtResource("8_dropship")
+
+[node name="SafeZoneWall" type="MeshInstance3D" parent="."]
+transform = Transform3D(800, 0, 0, 0, 1, 0, 0, 0, 800, 0, 55, 0)
+mesh = SubResource("Mesh_zone")
+
+[node name="SpawnPoints" type="Node3D" parent="."]
+
+[node name="Spawn_LagoAzul_N" type="Marker3D" parent="SpawnPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -22, 6.63, -16)
+metadata/poi = "LAGO AZUL"
+metadata/spawn_team = 1
+metadata/spawn_slot = 1
+
+[node name="Spawn_LagoAzul_E" type="Marker3D" parent="SpawnPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 118, 19.67, -32)
+metadata/poi = "LAGO AZUL"
+metadata/spawn_team = 2
+metadata/spawn_slot = 1
+
+[node name="Spawn_LagoAzul_S" type="Marker3D" parent="SpawnPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18, 20.23, 128)
+metadata/poi = "LAGO AZUL"
+metadata/spawn_team = 3
+metadata/spawn_slot = 1
+
+[node name="Spawn_PortoVelho_N" type="Marker3D" parent="SpawnPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -455, 2.5, -295)
+metadata/poi = "PORTO VELHO"
+metadata/spawn_team = 4
+metadata/spawn_slot = 1
+
+[node name="Spawn_PortoVelho_S" type="Marker3D" parent="SpawnPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -455, 15.18, -210)
+metadata/poi = "PORTO VELHO"
+metadata/spawn_team = 5
+metadata/spawn_slot = 1
+
+[node name="Spawn_Vila_W" type="Marker3D" parent="SpawnPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -445, 13.49, -135)
+metadata/poi = "VILA ABANDONADA"
+metadata/spawn_team = 6
+metadata/spawn_slot = 1
+
+[node name="Spawn_Vila_E" type="Marker3D" parent="SpawnPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -295, 14.3, -85)
+metadata/poi = "VILA ABANDONADA"
+metadata/spawn_team = 7
+metadata/spawn_slot = 1
+
+[node name="Spawn_Vila_N" type="Marker3D" parent="SpawnPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -360, 14.69, -210)
+metadata/poi = "VILA ABANDONADA"
+metadata/spawn_team = 8
+metadata/spawn_slot = 1
+
+[node name="Spawn_Galpao_W" type="Marker3D" parent="SpawnPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -165, 15.27, -350)
+metadata/poi = "GALPÃO VELHO"
+metadata/spawn_team = 9
+metadata/spawn_slot = 1
+
+[node name="Spawn_Galpao_E" type="Marker3D" parent="SpawnPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -35, 15.07, -370)
+metadata/poi = "GALPÃO VELHO"
+metadata/spawn_team = 10
+metadata/spawn_slot = 1
+
+[node name="Spawn_Mina_W" type="Marker3D" parent="SpawnPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 135, 35.93, -375)
+metadata/poi = "MINA ABANDONADA"
+metadata/spawn_team = 11
+metadata/spawn_slot = 1
+
+[node name="Spawn_Mina_E" type="Marker3D" parent="SpawnPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 265, 40.21, -370)
+metadata/poi = "MINA ABANDONADA"
+metadata/spawn_team = 12
+metadata/spawn_slot = 1
+
+[node name="Spawn_Torre_W" type="Marker3D" parent="SpawnPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 415, 29.24, -315)
+metadata/poi = "TORRE CAÍDA"
+metadata/spawn_team = 13
+metadata/spawn_slot = 1
+
+[node name="Spawn_Torre_S" type="Marker3D" parent="SpawnPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 485, 28.58, -225)
+metadata/poi = "TORRE CAÍDA"
+metadata/spawn_team = 14
+metadata/spawn_slot = 1
+
+[node name="Spawn_Ruinas_W" type="Marker3D" parent="SpawnPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 232, 17.82, -105)
+metadata/poi = "RUÍNAS"
+metadata/spawn_team = 15
+metadata/spawn_slot = 1
+
+[node name="Spawn_Ruinas_E" type="Marker3D" parent="SpawnPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 398, 17.53, -105)
+metadata/poi = "RUÍNAS"
+metadata/spawn_team = 16
+metadata/spawn_slot = 1
+
+[node name="Spawn_Ruinas_S" type="Marker3D" parent="SpawnPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 315, 17.91, -22)
+metadata/poi = "RUÍNAS"
+metadata/spawn_team = 17
+metadata/spawn_slot = 1
+
+[node name="Spawn_Floresta_N" type="Marker3D" parent="SpawnPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -355, 22.06, 45)
+metadata/poi = "FLORESTA"
+metadata/spawn_team = 18
+metadata/spawn_slot = 1
+
+[node name="Spawn_Floresta_W" type="Marker3D" parent="SpawnPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -435, 22.97, 145)
+metadata/poi = "FLORESTA"
+metadata/spawn_team = 19
+metadata/spawn_slot = 1
+
+[node name="Spawn_Floresta_E" type="Marker3D" parent="SpawnPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -245, 23.38, 145)
+metadata/poi = "FLORESTA"
+metadata/spawn_team = 20
+metadata/spawn_slot = 1
+
+[node name="Spawn_Praia_W" type="Marker3D" parent="SpawnPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -465, 6.35, 295)
+metadata/poi = "PRAIA"
+metadata/spawn_team = 21
+metadata/spawn_slot = 1
+
+[node name="Spawn_Praia_E" type="Marker3D" parent="SpawnPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -385, 13.45, 345)
+metadata/poi = "PRAIA"
+metadata/spawn_team = 22
+metadata/spawn_slot = 1
+
+[node name="Spawn_Campo_W" type="Marker3D" parent="SpawnPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25, 20.82, 245)
+metadata/poi = "CAMPO ABERTO"
+metadata/spawn_team = 23
+metadata/spawn_slot = 1
+
+[node name="Spawn_Campo_E" type="Marker3D" parent="SpawnPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 165, 20.06, 255)
+metadata/poi = "CAMPO ABERTO"
+metadata/spawn_team = 24
+metadata/spawn_slot = 1
+
+[node name="Spawn_Campo_S" type="Marker3D" parent="SpawnPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 95, 18.76, 365)
+metadata/poi = "CAMPO ABERTO"
+metadata/spawn_team = 25
+metadata/spawn_slot = 1
+
+[node name="Spawn_Fazenda_N" type="Marker3D" parent="SpawnPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 410, 15.29, 88)
+metadata/poi = "FAZENDA ABANDONADA"
+metadata/spawn_team = 26
+metadata/spawn_slot = 1
+
+[node name="Spawn_Fazenda_S" type="Marker3D" parent="SpawnPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 405, 17.36, 275)
+metadata/poi = "FAZENDA ABANDONADA"
+metadata/spawn_team = 27
+metadata/spawn_slot = 1
+
+[node name="Spawn_Aviao_N" type="Marker3D" parent="SpawnPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -185, 14.71, 415)
+metadata/poi = "AVIÃO CAÍDO"
+metadata/spawn_team = 28
+metadata/spawn_slot = 1
+
+[node name="Spawn_Aviao_S" type="Marker3D" parent="SpawnPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -145, 7.89, 545)
+metadata/poi = "AVIÃO CAÍDO"
+metadata/spawn_team = 29
+metadata/spawn_slot = 1
+
+[node name="JadePlayer" parent="." instance=ExtResource("3_player")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -22, 7.5, -16)
+
+[node name="HUD" type="CanvasLayer" parent="."]
+
+[node name="Root" type="Control" parent="HUD"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2

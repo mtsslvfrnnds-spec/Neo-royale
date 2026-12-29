@@ -1,0 +1,177 @@
+[gd_scene load_steps=12 format=3]
+
+[ext_resource type="Script" path="res://scenes/intro/nova_studio_splash.gd" id="1_splash"]
+[ext_resource type="Texture2D" path="res://assets/ui/nova_studio_ring_white.png" id="2_ring"]
+[ext_resource type="Texture2D" path="res://assets/ui/nova_studio_ring_full_white.png" id="3_full"]
+[ext_resource type="Texture2D" path="res://assets/ui/nova_studio_slash_white.png" id="4_slash"]
+[ext_resource type="Texture2D" path="res://assets/ui/nova_studio_glow_white.png" id="5_glow"]
+[ext_resource type="Texture2D" path="res://assets/ui/nova_studio_nova_white.png" id="6_nova"]
+[ext_resource type="Texture2D" path="res://assets/ui/nova_studio_studio_white.png" id="7_studio"]
+
+[sub_resource type="Shader" id="Shader_ring"]
+code = "shader_type canvas_item;
+uniform float cut_front = -320.0;
+
+void fragment() {
+	vec2 p = (UV - vec2(0.5)) * 512.0;
+	float a = radians(-32.0);
+	float u = p.x * cos(a) + p.y * sin(a);
+	float v = -p.x * sin(a) + p.y * cos(a);
+	float width = u <= 38.0 ? 23.0 * (u + 238.0) / 276.0 : 23.0 * (238.0 - u) / 200.0;
+	float gap = max(width, 0.0) + 17.0;
+	float inside = 1.0 - smoothstep(gap - 0.9, gap + 0.9, abs(v));
+	float opened = 1.0 - smoothstep(cut_front - 12.0, cut_front + 12.0, u);
+	vec4 c = texture(TEXTURE, UV);
+	c.a *= 1.0 - inside * opened;
+	COLOR *= c;
+}
+"
+
+[sub_resource type="ShaderMaterial" id="Material_ring"]
+shader = SubResource("Shader_ring")
+shader_parameter/cut_front = -320.0
+
+[sub_resource type="Shader" id="Shader_slash"]
+code = "shader_type canvas_item;
+uniform float reveal = 0.0;
+
+void fragment() {
+	vec2 p = (UV - vec2(0.5)) * 512.0;
+	float a = radians(-32.0);
+	vec2 dir = vec2(cos(a), sin(a));
+	vec2 nor = vec2(-sin(a), cos(a));
+	float u = dot(p, dir);
+	float v = dot(p, nor);
+	float offset = -476.0 * (1.0 - reveal);
+	float source_u = u - offset;
+	vec2 uv = (dir * source_u + nor * v) / 512.0 + vec2(0.5);
+	vec4 c = texture(TEXTURE, uv);
+	if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0 || reveal <= 0.0) {
+		c.a = 0.0;
+	}
+	if (reveal < 1.0) {
+		c.a *= smoothstep(-242.0, -226.0, u);
+	}
+	COLOR *= c;
+}
+"
+
+[sub_resource type="ShaderMaterial" id="Material_slash"]
+shader = SubResource("Shader_slash")
+shader_parameter/reveal = 0.0
+
+[node name="NovaStudioSplash" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+texture_filter = 2
+script = ExtResource("1_splash")
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0, 0, 0, 1)
+
+[node name="Stage" type="Control" parent="."]
+layout_mode = 0
+offset_right = 1280.0
+offset_bottom = 720.0
+mouse_filter = 2
+
+[node name="Logo" type="Control" parent="Stage"]
+layout_mode = 0
+offset_right = 1280.0
+offset_bottom = 720.0
+pivot_offset = Vector2(640, 360)
+mouse_filter = 2
+
+[node name="Emblem" type="Control" parent="Stage/Logo"]
+layout_mode = 0
+offset_left = 480.0
+offset_top = 73.6
+offset_right = 800.0
+offset_bottom = 393.6
+pivot_offset = Vector2(160, 160)
+mouse_filter = 2
+
+[node name="Glow" type="TextureRect" parent="Stage/Logo/Emblem"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+texture = ExtResource("5_glow")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Ring" type="TextureRect" parent="Stage/Logo/Emblem"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+texture = ExtResource("3_full")
+expand_mode = 1
+stretch_mode = 5
+material = SubResource("Material_ring")
+
+[node name="Slash" type="TextureRect" parent="Stage/Logo/Emblem"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+texture = ExtResource("4_slash")
+expand_mode = 1
+stretch_mode = 5
+material = SubResource("Material_slash")
+
+[node name="Nova" type="TextureRect" parent="Stage/Logo"]
+layout_mode = 0
+offset_top = 400.0
+offset_right = 1280.0
+offset_bottom = 656.0
+mouse_filter = 2
+texture = ExtResource("6_nova")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Studio" type="TextureRect" parent="Stage/Logo"]
+layout_mode = 0
+offset_top = 400.0
+offset_right = 1280.0
+offset_bottom = 656.0
+mouse_filter = 2
+texture = ExtResource("7_studio")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Line" type="ColorRect" parent="Stage/Logo"]
+layout_mode = 0
+offset_left = 416.0
+offset_top = 562.32
+offset_right = 864.0
+offset_bottom = 564.08
+pivot_offset = Vector2(224, 0.88)
+mouse_filter = 2
+color = Color(1, 1, 1, 1)
+
+[node name="Fade" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+modulate = Color(1, 1, 1, 0)
+color = Color(0, 0, 0, 1)

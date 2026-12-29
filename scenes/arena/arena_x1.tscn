@@ -1,0 +1,62 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scenes/arena/arena_x1.gd" id="1_script"]
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_x1"]
+sky_top_color = Color(0.32, 0.48, 0.72, 1)
+sky_horizon_color = Color(0.95, 0.74, 0.54, 1)
+sky_curve = 0.22
+ground_bottom_color = Color(0.24, 0.22, 0.25, 1)
+ground_horizon_color = Color(0.78, 0.60, 0.47, 1)
+ground_curve = 0.12
+sun_angle_max = 22.0
+sun_curve = 0.18
+
+[sub_resource type="Sky" id="Sky_x1"]
+sky_material = SubResource("ProceduralSkyMaterial_x1")
+radiance_size = 2
+
+[sub_resource type="Environment" id="Environment_x1"]
+background_mode = 2
+sky = SubResource("Sky_x1")
+ambient_light_source = 3
+ambient_light_color = Color(0.78, 0.76, 0.84, 1)
+ambient_light_sky_contribution = 0.72
+ambient_light_energy = 1.04
+tonemap_mode = 3
+tonemap_exposure = 1.04
+tonemap_white = 6.0
+glow_enabled = true
+glow_intensity = 0.32
+glow_strength = 0.88
+glow_bloom = 0.06
+glow_blend_mode = 1
+glow_hdr_threshold = 1.15
+adjustment_enabled = true
+adjustment_contrast = 1.08
+adjustment_saturation = 1.16
+
+[node name="ArenaX1" type="Node3D"]
+script = ExtResource("1_script")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_x1")
+
+[node name="SunLight" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.788011, -0.346189, 0.509037, 0, 0.827081, 0.562083, -0.615661, -0.442928, 0.651749, 0, 18, 0)
+light_color = Color(1, 0.89, 0.74, 1)
+light_energy = 1.32
+shadow_enabled = true
+shadow_bias = 0.04
+shadow_normal_bias = 1.2
+directional_shadow_mode = 1
+directional_shadow_max_distance = 75.0
+
+[node name="Player1Spawn" type="Marker3D" parent="."]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -13.2, 0.1, 0)
+
+[node name="Player2Spawn" type="Marker3D" parent="."]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 13.2, 0.1, 0)
+
+[node name="SpectatorSpawn" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.861629, 0.507538, 0, -0.507538, 0.861629, 0, 10.5, 16)

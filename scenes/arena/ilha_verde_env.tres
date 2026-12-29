@@ -1,0 +1,44 @@
+[gd_resource type="Environment" load_steps=3 format=3]
+
+[ext_resource type="Shader" path="res://shaders/stylized_sky.gdshader" id="1_sky"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_stylized_sky"]
+shader = ExtResource("1_sky")
+
+[sub_resource type="Sky" id="Sky_stylized"]
+sky_material = SubResource("ShaderMaterial_stylized_sky")
+radiance_size = 3
+process_mode = 0
+
+[resource]
+background_mode = 2
+sky = SubResource("Sky_stylized")
+ambient_light_source = 3
+ambient_light_color = Color(0.56, 0.80, 1.0, 1)
+ambient_light_sky_contribution = 0.68
+ambient_light_energy = 0.78
+reflected_light_source = 2
+tonemap_mode = 3
+tonemap_exposure = 1.06
+tonemap_white = 6.0
+glow_enabled = true
+glow_intensity = 0.22
+glow_strength = 0.85
+glow_bloom = 0.02
+glow_blend_mode = 1
+glow_hdr_threshold = 1.35
+glow_hdr_scale = 2.0
+adjustment_enabled = true
+adjustment_contrast = 1.12
+adjustment_saturation = 1.28
+fog_enabled = true
+fog_mode = 0
+fog_light_color = Color(0.34, 0.72, 0.98, 1)
+fog_light_energy = 1.0
+fog_sun_scatter = 0.10
+fog_density = 0.00038
+fog_aerial_perspective = 0.65
+fog_sky_affect = 0.15
+fog_depth_begin = 140.0
+fog_depth_end = 1500.0
+fog_depth_curve = 1.15

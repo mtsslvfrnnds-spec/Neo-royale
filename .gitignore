@@ -1,0 +1,28 @@
+# Godot 4 cache & local editor files
+.godot/
+*.translation
+*.import.tmp
+
+# Exported APKs & signatures (published via GitHub Releases, never in git)
+exports/*.apk
+exports/*.aab
+exports/*.idsig
+exports/*.zip
+
+# Keystores, credentials & secrets
+*.keystore
+*.jks
+*.p12
+*.pem
+*.key
+.env
+.env.*
+*admin-key*
+accounts.json
+
+# OS / temp files
+*.tmp
+*.log
+.DS_Store
+Thumbs.db
+__pycache__/
