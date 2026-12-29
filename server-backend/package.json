@@ -1,0 +1,14 @@
+{
+  "name": "neo-royale",
+  "version": "0.1.0",
+  "description": "Neo Royale v0.1 — Battle Royale 3D estilo Sausage Man (cartoon low-poly) com servidor online WebSocket",
+  "type": "module",
+  "scripts": {
+    "start": "node server/server.js",
+    "dev": "node server/server.js"
+  },
+  "dependencies": {
+    "three": "^0.172.0",
+    "ws": "^8.18.0"
+  }
+}
