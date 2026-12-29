@@ -32,6 +32,7 @@ signal auth_completed(ok: bool, data: Dictionary, error_msg: String)
 signal matchmaking_status_updated(status: Dictionary)
 signal matchmaking_found(match_data: Dictionary)
 signal matchmaking_cancelled()
+signal server_update_available(info: Dictionary) # atualizar.js: push WS "update_available"
 
 const DEFAULT_BASE_URL := "https://possess-cooling-silly-detection.trycloudflare.com"
 const REQUEST_TIMEOUT_SEC := 6.0
@@ -437,6 +438,8 @@ func _handle_ws_text(raw: String) -> void:
 			friend_action_result.emit("duo_invite", true, "Convite Duo enviado para " + str(msg.get("targetName", "amigo")) + "!")
 		"duo_invite_declined":
 			duo_error_received.emit(str(msg.get("byName", "Amigo")) + " recusou o convite Duo.")
+		"update_available":
+			server_update_available.emit(msg.duplicate(true))
 		"duo_error":
 			duo_error_received.emit(str(msg.get("message", "Erro no grupo Duo.")))
 		"pong":

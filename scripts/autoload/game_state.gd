@@ -76,6 +76,7 @@ var settings: Dictionary = {
 	"music_volume": 70.0,
 	"sfx_volume": 85.0,
 	"control_mode": "Toque + Giroscópio",
+	"auto_check_updates": true,
 	"server_url": "https://estimated-early-proceedings-police.trycloudflare.com",
 }
 

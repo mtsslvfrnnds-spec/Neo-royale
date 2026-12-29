@@ -904,7 +904,7 @@ func _build_account_and_updates_tab() -> Control:
 	upd_card.add_child(uvb)
 
 	var utitle := Label.new()
-	utitle.text = "ATUALIZAÇÃO DO JOGO (SEM APAGAR O APP)"
+	utitle.text = "ATUALIZAÇÃO DO JOGO (atualizar.js)"
 	utitle.add_theme_font_size_override("font_size", 16)
 	utitle.add_theme_color_override("font_color", Color("#4ADE80"))
 	uvb.add_child(utitle)
@@ -948,22 +948,76 @@ func _build_account_and_updates_tab() -> Control:
 			upd.connect("update_check_failed", _on_settings_update_failed)
 		upd.call("check_for_updates", false)
 	)
+	check_btn.text = "VERIFICAR AGORA"
 	upd_btns.add_child(check_btn)
+
+	var dl_btn := Button.new()
+	dl_btn.name = "DownloadUpdateInAppButton"
+	dl_btn.text = "BAIXAR NO APP"
+	dl_btn.custom_minimum_size = Vector2(190, 42)
+	NeoTheme.style_primary_button(dl_btn, Color("#16A34A"))
+	dl_btn.pressed.connect(func() -> void:
+		var upd := get_node_or_null("/root/UpdaterSystem")
+		if upd == null:
+			upd_status_lbl.text = "Serviço de atualização indisponível."
+			return
+		if bool(upd.get("has_update")):
+			upd.call("start_download_with_ui", self, upd.get("latest_update_info"))
+		else:
+			upd_status_lbl.text = "Verificando antes de baixar..."
+			_pending_download_after_check = true
+			upd.call("check_for_updates", false)
+	)
+	upd_btns.add_child(dl_btn)
+
+	var auto_toggle := CheckButton.new()
+	auto_toggle.name = "AutoCheckUpdatesToggle"
+	auto_toggle.text = "Verificar atualizações automaticamente ao abrir"
+	auto_toggle.add_theme_font_size_override("font_size", 13)
+	var upd0 := get_node_or_null("/root/UpdaterSystem")
+	auto_toggle.button_pressed = bool(upd0.call("is_auto_check_enabled")) if upd0 != null else true
+	auto_toggle.toggled.connect(func(on: bool) -> void:
+		var upd := get_node_or_null("/root/UpdaterSystem")
+		if upd != null:
+			upd.call("set_auto_check_enabled", on)
+		_set_status("Verificação automática de atualizações %s." % ("ativada" if on else "desativada"))
+	)
+	uvb.add_child(auto_toggle)
+
+	var src_lbl := Label.new()
+	src_lbl.text = "Fontes: servidor (/api/atualizar · atualizar.js) → GitHub Releases → atualizar.json. O download acontece dentro do jogo, com barra de progresso."
+	src_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	src_lbl.add_theme_font_size_override("font_size", 11)
+	src_lbl.add_theme_color_override("font_color", Color("#64748B"))
+	uvb.add_child(src_lbl)
 
 	return scroll
 
 
+var _pending_download_after_check: bool = false
+
+
 func _on_settings_update_available(info: Dictionary) -> void:
 	var lbl := find_child("UpdaterStatusLabel", true, false) as Label
+	var size_txt := ""
+	var sz := int(info.get("file_size_bytes", 0))
+	if sz > 0:
+		size_txt = " (%s)" % ("%.1f MB" % (float(sz) / 1048576.0)).replace(".", ",")
 	if lbl != null:
-		lbl.text = "Nova versão %s disponível! Abrindo janela de atualização..." % str(info.get("version", ""))
+		lbl.text = "Nova versão %s disponível%s! Toque em BAIXAR NO APP." % [str(info.get("version", "")), size_txt]
 		lbl.add_theme_color_override("font_color", Color("#4ADE80"))
 	var upd := get_node_or_null("/root/UpdaterSystem")
-	if upd != null:
+	if upd == null:
+		return
+	if _pending_download_after_check:
+		_pending_download_after_check = false
+		upd.call("start_download_with_ui", self, info)
+	else:
 		upd.call("show_update_modal", self, info)
 
 
 func _on_settings_update_not_available(ver: String) -> void:
+	_pending_download_after_check = false
 	var lbl := find_child("UpdaterStatusLabel", true, false) as Label
 	if lbl != null:
 		lbl.text = "Você já está na versão mais recente (v%s)!" % ver
@@ -971,6 +1025,7 @@ func _on_settings_update_not_available(ver: String) -> void:
 
 
 func _on_settings_update_failed(reason: String) -> void:
+	_pending_download_after_check = false
 	var lbl := find_child("UpdaterStatusLabel", true, false) as Label
 	if lbl != null:
 		lbl.text = reason

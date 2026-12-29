@@ -1,0 +1,29 @@
+{
+  "appName": "Neo Royale",
+  "version": "0.13.0",
+  "latestVersion": "0.13.0",
+  "versionCode": 13,
+  "title": "Neo Royale v0.13.0",
+  "changelog": [
+    "Neo Royale v0.13.0",
+    "Correções dos bugs relatados na v12 e otimizações para celular.",
+    "Correções",
+    "Configurações roláveis por toque: as abas Gráficos, Áudio, Controles & Rede e Conta & Update agora ficam dentro de um ScrollContainer. Arrastar o dedo para cima/baixo rola a tela, mesmo começando em cima de painéis, textos ou sliders. Arrastar na horizontal em cima de um slider continua ajustando o valor.",
+    "Botões da partida na Ilha Verde: Pular, Agachar/Slide, Recarregar, Jetpack, Cura, Esquiva, Reviver, Habilidade e Pegar Loot agora chegam ao personagem (antes só o analógico, Atirar e Mirar respondiam). Funciona em multitoque junto com o joystick.",
+    "Otimizações mobile (90 FPS)",
+    "Telhados, marcações de rua, interiores e props decorativos das cidades não projetam mais sombra no Android/iOS.",
+    "Props decorativos pequenos têm alcance de visão menor no mobile.",
+    "Sombras direcionais no mobile limitadas a 160 m e com split único.",
+    "Textos da HUD (POI, distância da zona, aviso da tempestade) e redesenho do minimapa atualizados a 10 Hz em vez de todo frame de física; botão contextual de queda só recalculado quando muda.",
+    "Instalação",
+    "Baixe `NeoRoyale-TestBuild-v13.apk` e instale por cima da v12 (mesma assinatura e mesmo pacote `com.novastudio.neoroyale`), sem desinstalar e sem perder dados. Também dá para atualizar pelo botão Verificar Atualizações dentro do jogo."
+  ],
+  "fileName": "NeoRoyale-TestBuild-v13.apk",
+  "fileSizeBytes": 122151475,
+  "downloadUrl": "https://github.com/mtsslvfrnnds-spec/Neo-royale/releases/download/v0.13.0/NeoRoyale-TestBuild-v13.apk",
+  "apkUrl": "https://github.com/mtsslvfrnnds-spec/Neo-royale/releases/download/v0.13.0/NeoRoyale-TestBuild-v13.apk",
+  "releasePageUrl": "https://github.com/mtsslvfrnnds-spec/Neo-royale/releases/tag/v0.13.0",
+  "publishedAt": "2026-12-29T17:16:37Z",
+  "generatedBy": "server/atualizar.js",
+  "updatedAt": "2026-12-29T17:26:46.554Z"
+}

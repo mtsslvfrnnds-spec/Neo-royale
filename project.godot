@@ -6,7 +6,7 @@ config_version=5
 [application]
 
 config/name="Neo Royale"
-config/version="0.13.0"
+config/version="0.14.0"
 config/description="Battle Royale 3D estilizado com mecânica de Jetpack clássica estilo Farlight 84."
 run/main_scene="res://scenes/intro/nova_studio_splash.tscn"
 config/icon="res://assets/ui/neo_royale_app_icon.png"
