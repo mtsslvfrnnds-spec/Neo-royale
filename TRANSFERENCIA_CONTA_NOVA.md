@@ -75,7 +75,8 @@ Copie e mande esta mensagem para o assistente na conta nova:
 ## 6. Servidor Multiplayer (`server-backend/`)
 
 - Node.js na porta `3000`, WebSocket `/ws`, health `/api/health`, manutenção `POST /api/admin/maintenance` (exige header `x-admin-key` via `NEO_ADMIN_KEY` — nunca expor chave em código ou chat!).
-- Pronto para hospedagem fixa com `server-backend/render.yaml` e `server-backend/Dockerfile` (recomendado subir no Render ou Railway para ter URL fixa que não cai como o túnel temporário do Cloudflare).
+- Configurações de hospedagem disponíveis em `render.yaml` (raiz), `server-backend/render.yaml` e `server-backend/Dockerfile`, para usar Render ou Railway e ter uma URL fixa que não cai como o túnel temporário do Cloudflare.
+- **Atenção antes do beta (02/01/2027):** os dois arquivos `render.yaml` usam o plano gratuito do Render (`plan: free`). O servidor salva contas e IDs em `accounts.json`, e amigos e progresso da ranqueada em `store.json`, arquivos locais que a configuração gratuita não preserva. Segundo a [documentação do Render](https://render.com/docs/free), o serviço gratuito é suspenso após 15 minutos sem tráfego e perde as alterações nos arquivos locais quando é suspenso, reiniciado ou publicado novamente. Antes de convidar jogadores, configure armazenamento persistente (disco persistente em um serviço pago ou banco de dados externo, com a adaptação necessária no servidor) e confirme com o usuário qualquer custo. Railway ou Docker também precisam de volume persistente configurado.
 - Testes inclusos: `test_multiplayer_rooms.mjs`, `test_v11_friends_duo.mjs`, `test_v12_accounts_spectator_version.mjs`, `test_v12_matchmaking.mjs`.
 
 ---
